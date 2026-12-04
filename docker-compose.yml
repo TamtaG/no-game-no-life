@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16
+    container_name: ngnl-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ngnl}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ngnl_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-ngnl}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - ngnl_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ngnl} -d ${POSTGRES_DB:-ngnl}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  ngnl_pgdata:

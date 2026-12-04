@@ -1,0 +1,13 @@
+// Prisma schema for No Game No Life.
+// Models are added in Prompt 2 (schema). See ../CLAUDE.md for the rules.
+
+generator client {
+  provider             = "prisma-client"
+  output               = "../src/generated/prisma"
+  moduleFormat         = "esm"
+  importFileExtension  = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
