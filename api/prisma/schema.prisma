@@ -39,8 +39,13 @@ model User {
   /// Cache of SUM(xp_events.amount) for this user. Only change it in the same
   /// transaction as the xp_events insert/delete.
   totalXp      Int      @default(0)
+  /// Decides which categories earn XP for this user (see ArchetypeCategoryXp).
+  /// Null until the user has an archetype. Changes when they retake the test
+  /// or approve a change proposed in the AI chat; XP already earned never changes.
+  archetypeId  String?  @db.Uuid
   createdAt    DateTime @default(now())
 
+  archetype       Archetype?       @relation(fields: [archetypeId], references: [id], onDelete: Restrict)
   routineTemplate RoutineTemplate?
   weeks           Week[]
   attempts        Attempt[]
@@ -49,19 +54,47 @@ model User {
   @@map("users")
 }
 
-/// Shared by all users. Which categories earn XP (and how much) is data, not code.
+/// What a block is about. Shared by all users. A category earns nothing by itself:
+/// the user's archetype decides what it pays (ArchetypeCategoryXp).
 model Category {
-  id        String @id @default(uuid()) @db.Uuid
+  id    String @id @default(uuid()) @db.Uuid
   /// Stable key used in code and translations: career, sport, work, life.
-  key       String @unique
-  xpPerHour Int    @default(0)
+  key   String @unique
   /// Hex color for the UI, e.g. #7C3AED.
-  color     String
+  color String
 
   templateBlocks TemplateBlock[]
   blocks         Block[]
+  archetypeRates ArchetypeCategoryXp[]
 
   @@map("categories")
+}
+
+/// A player type chosen through the archetype test, e.g. "builder" (career first).
+/// Display names and title ladders come from translation keys and code, not this table.
+model Archetype {
+  id  String @id @default(uuid()) @db.Uuid
+  /// Stable key used in code and translations, e.g. builder.
+  key String @unique
+
+  rates ArchetypeCategoryXp[]
+  users User[]
+
+  @@map("archetypes")
+}
+
+/// The XP rate an archetype pays for one category. A category with no row here
+/// pays 0 for that archetype (v1 decision: non-priority work earns nothing).
+model ArchetypeCategoryXp {
+  archetypeId String @db.Uuid
+  categoryId  String @db.Uuid
+  xpPerHour   Int
+
+  archetype Archetype @relation(fields: [archetypeId], references: [id], onDelete: Cascade)
+  category  Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@id([archetypeId, categoryId])
+  @@map("archetype_category_xp")
 }
 
 /// The user's "normal week". Copied into each new week the first time it is opened.

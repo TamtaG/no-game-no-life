@@ -1,9 +1,11 @@
 /**
- * Seed data for local development: the four categories and a demo user
- * with a routine template (their "normal week").
+ * Seed data for local development: the four categories, the default
+ * archetype with its XP rates, and a demo user with a routine template
+ * (their "normal week").
  *
- * Safe to run again and again (idempotent): categories and the user are
- * upserted, and the template's blocks are replaced, never duplicated.
+ * Safe to run again and again (idempotent): categories, archetypes and the
+ * user are upserted, and rate rows and template blocks are replaced, never
+ * duplicated.
  * Weeks are never touched here; they are created from the template the
  * first time GET /weeks/:monday opens them.
  *
@@ -15,13 +17,23 @@ import { Prisma, PrismaClient } from '../src/generated/prisma/client.js';
 
 type CategoryKey = 'career' | 'sport' | 'work' | 'life';
 
-/** v1 rule: only career earns XP (40 per hour). Later this comes from the archetype. */
-const CATEGORIES: ReadonlyArray<{ key: CategoryKey; xpPerHour: number; color: string }> = [
-  { key: 'career', xpPerHour: 40, color: '#7C3AED' },
-  { key: 'sport', xpPerHour: 0, color: '#10B981' },
-  { key: 'work', xpPerHour: 0, color: '#3B82F6' },
-  { key: 'life', xpPerHour: 0, color: '#F59E0B' },
+const CATEGORIES: ReadonlyArray<{ key: CategoryKey; color: string }> = [
+  { key: 'career', color: '#7C3AED' },
+  { key: 'sport', color: '#10B981' },
+  { key: 'work', color: '#3B82F6' },
+  { key: 'life', color: '#F59E0B' },
 ];
+
+/**
+ * Archetypes and the categories they pay for (XP per hour).
+ * A category missing from `rates` pays 0 for that archetype: non-priority
+ * work earns nothing (v1 decision). The full archetype list comes with the
+ * archetype test (M5); until then everyone is a builder.
+ */
+const ARCHETYPES: ReadonlyArray<{ key: string; rates: Partial<Record<CategoryKey, number>> }> = [
+  { key: 'builder', rates: { career: 40 } },
+];
+const DEFAULT_ARCHETYPE = 'builder';
 
 const DEMO_USER = {
   email: 'demo@ngnl.local',
@@ -63,20 +75,35 @@ async function main(): Promise<void> {
       for (const c of CATEGORIES) {
         const row = await tx.category.upsert({
           where: { key: c.key },
-          update: { xpPerHour: c.xpPerHour, color: c.color },
+          update: { color: c.color },
           create: c,
         });
         categoryId[c.key] = row.id;
       }
 
-      // 2. Demo user (upsert by email). totalXp is left alone: it must always match the ledger.
+      // 2. Archetypes (upsert by key) and their rates (replaced on every run).
+      const archetypeId: Record<string, string> = {};
+      for (const a of ARCHETYPES) {
+        const row = await tx.archetype.upsert({ where: { key: a.key }, update: {}, create: { key: a.key } });
+        archetypeId[a.key] = row.id;
+        await tx.archetypeCategoryXp.deleteMany({ where: { archetypeId: row.id } });
+        await tx.archetypeCategoryXp.createMany({
+          data: Object.entries(a.rates).map(([category, xpPerHour]) => ({
+            archetypeId: row.id,
+            categoryId: categoryId[category as CategoryKey],
+            xpPerHour,
+          })),
+        });
+      }
+
+      // 3. Demo user (upsert by email). totalXp is left alone: it must always match the ledger.
       const user = await tx.user.upsert({
         where: { email: DEMO_USER.email },
-        update: { name: DEMO_USER.name },
-        create: { ...DEMO_USER, locale: 'ka' },
+        update: { name: DEMO_USER.name, archetypeId: archetypeId[DEFAULT_ARCHETYPE] },
+        create: { ...DEMO_USER, locale: 'ka', archetypeId: archetypeId[DEFAULT_ARCHETYPE] },
       });
 
-      // 3. Routine template: one per user; its blocks are replaced on every run.
+      // 4. Routine template: one per user; its blocks are replaced on every run.
       const template = await tx.routineTemplate.upsert({
         where: { userId: user.id },
         update: {},

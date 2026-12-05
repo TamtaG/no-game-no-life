@@ -12,6 +12,8 @@ A gamified life planner: plan your week, tick blocks, earn XP, level up. Georgia
 
 ## Non-negotiable rules
 - XP is calculated by code, never by an AI model.
+- XP rates come from the user's archetype, not the category: block XP = round(hours × rate), where rate is the archetype_category_xp row for (user's archetype, block's category). No row (or no archetype yet) = 0 XP: non-priority work earns nothing.
+- Users can change archetype (retake the test, or approve a change the AI chat proposes). XP already earned never changes.
 - Every reward is a row in xp_events, unique on (userId, sourceType, sourceId): ticking twice pays once.
 - users.totalXp is a cache updated in the SAME transaction as the xp_events change.
 - Levels are derived from totalXp, never stored. Curve: first level costs 300 XP, each next level costs 150 more.

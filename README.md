@@ -51,7 +51,7 @@ cd web && npm run dev                # web app on http://localhost:5173
 | api | `npm test` | Unit tests (Vitest) |
 | api | `npm run test:e2e` | End-to-end tests (needs the database running) |
 | api | `npm run prisma:migrate` | Create and apply a migration after editing `prisma/schema.prisma`, then regenerate the client |
-| api | `npm run db:seed` | Load categories and the demo user (`demo@ngnl.local`); safe to rerun |
+| api | `npm run db:seed` | Load categories, the default `builder` archetype and its XP rates, and the demo user (`demo@ngnl.local`); safe to rerun |
 | api | `npm run db:reset` | **Wipe** the local database, re-apply all migrations and seed |
 | api | `npm run prisma:generate` | Regenerate the Prisma client |
 | api | `npm run prisma:studio` | Browse the database in the browser |

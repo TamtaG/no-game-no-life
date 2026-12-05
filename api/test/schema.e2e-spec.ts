@@ -22,17 +22,28 @@ describe('database schema rules', () => {
   let userId: string;
   let weekId: string;
   let careerId: string;
+  let sportId: string;
+  /** A throwaway sport-first archetype, so tests never touch the seeded ones. */
+  let athleteId: string;
 
   beforeAll(async () => {
-    const career = await prisma.category.upsert({
-      where: { key: 'career' },
-      update: {},
-      create: { key: 'career', xpPerHour: 40, color: '#7C3AED' },
+    const category = (key: string, color: string) =>
+      prisma.category.upsert({ where: { key }, update: {}, create: { key, color } });
+    careerId = (await category('career', '#7C3AED')).id;
+    sportId = (await category('sport', '#10B981')).id;
+
+    const athlete = await prisma.archetype.create({
+      data: { key: `test-athlete-${randomUUID()}`, rates: { create: [{ categoryId: sportId, xpPerHour: 40 }] } },
     });
-    careerId = career.id;
+    athleteId = athlete.id;
 
     const user = await prisma.user.create({
-      data: { email: `schema-test-${randomUUID()}@ngnl.local`, passwordHash: '!', name: 'Schema Test' },
+      data: {
+        email: `schema-test-${randomUUID()}@ngnl.local`,
+        passwordHash: '!',
+        name: 'Schema Test',
+        archetypeId: athleteId,
+      },
     });
     userId = user.id;
 
@@ -42,7 +53,52 @@ describe('database schema rules', () => {
 
   afterAll(async () => {
     await prisma.user.deleteMany({ where: { id: userId } });
+    await prisma.archetype.deleteMany({ where: { id: athleteId } });
     await prisma.$disconnect();
+  });
+
+  describe('archetype XP rates', () => {
+    it("pays by the user's archetype: a sport-first user earns for sport, not career", async () => {
+      const user = await prisma.user.findUniqueOrThrow({
+        where: { id: userId },
+        include: { archetype: { include: { rates: true } } },
+      });
+      const rateFor = (categoryId: string) =>
+        user.archetype?.rates.find((r) => r.categoryId === categoryId)?.xpPerHour ?? 0;
+
+      expect(rateFor(sportId)).toBe(40);
+      expect(rateFor(careerId)).toBe(0); // no row = pays nothing
+    });
+
+    it('allows only one rate per (archetype, category)', async () => {
+      await expect(
+        prisma.archetypeCategoryXp.create({ data: { archetypeId: athleteId, categoryId: sportId, xpPerHour: 10 } }),
+      ).rejects.toMatchObject({ code: 'P2002' });
+    });
+
+    it('stores "pays nothing" as a missing row, never as 0 or less', async () => {
+      for (const xpPerHour of [0, -10]) {
+        await expect(
+          prisma.archetypeCategoryXp.create({ data: { archetypeId: athleteId, categoryId: careerId, xpPerHour } }),
+        ).rejects.toThrow(/archetype_category_xp_xp_per_hour_check/);
+      }
+    });
+
+    it('refuses to delete an archetype that users still have', async () => {
+      await expect(prisma.archetype.delete({ where: { id: athleteId } })).rejects.toMatchObject({ code: 'P2003' });
+    });
+
+    it('lets a user switch archetype (retaking the test)', async () => {
+      const other = await prisma.archetype.create({
+        data: { key: `test-builder-${randomUUID()}`, rates: { create: [{ categoryId: careerId, xpPerHour: 40 }] } },
+      });
+      await prisma.user.update({ where: { id: userId }, data: { archetypeId: other.id } });
+      await prisma.user.update({ where: { id: userId }, data: { archetypeId: athleteId } });
+
+      // Unused now, so it can be deleted, and its rates go with it.
+      await prisma.archetype.delete({ where: { id: other.id } });
+      expect(await prisma.archetypeCategoryXp.count({ where: { archetypeId: other.id } })).toBe(0);
+    });
   });
 
   const blockData = (overrides: Partial<Prisma.BlockUncheckedCreateInput> = {}) => ({
