@@ -160,6 +160,22 @@ describe('quests and brave attempts (e2e)', () => {
       expect(await expectTotalMatchesLedger()).toBe(45);
     });
 
+    it("shows up in that week's attempts list, oldest first, and leaves it when deleted", async () => {
+      await freshUser();
+      const ids: string[] = [];
+      for (const note of ['First try', 'Second try']) {
+        ids.push(((await createAttempt({ note, monday: MONDAY }).expect(201)).body as { attempt: AttemptResponse }).attempt.id);
+      }
+      const week = (await http().get(`/weeks/${MONDAY}`).expect(200)).body as WeekResponse;
+      expect(week.attempts.map((a) => a.note)).toEqual(['First try', 'Second try']);
+
+      await deleteAttempt(ids[0]).expect(200);
+      const after = (await http().get(`/weeks/${MONDAY}`).expect(200)).body as WeekResponse;
+      expect(after.attempts.map((a) => a.note)).toEqual(['Second try']);
+      // Other weeks don't see it.
+      expect(((await http().get('/weeks/2099-12-07').expect(200)).body as WeekResponse).attempts).toEqual([]);
+    });
+
     it('counts for the current week when no monday is given', async () => {
       await freshUser();
       const res = (await createAttempt({ note: 'Called the recruiter' }).expect(201)).body as { attempt: AttemptResponse };

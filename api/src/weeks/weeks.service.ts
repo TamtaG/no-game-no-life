@@ -12,6 +12,7 @@ const weekInclude = {
     orderBy: [{ weekday: 'asc' }, { position: 'asc' }],
   },
   quests: { orderBy: { title: 'asc' } },
+  attempts: { orderBy: { createdAt: 'asc' }, select: { id: true, note: true, createdAt: true } },
 } satisfies Prisma.WeekInclude;
 
 type WeekWithItems = Prisma.WeekGetPayload<{ include: typeof weekInclude }>;
@@ -121,6 +122,7 @@ export class WeeksService {
         done: q.done,
         doneAt: q.doneAt?.toISOString() ?? null,
       })),
+      attempts: week.attempts.map((a) => ({ id: a.id, note: a.note, createdAt: a.createdAt.toISOString() })),
     };
   }
 }

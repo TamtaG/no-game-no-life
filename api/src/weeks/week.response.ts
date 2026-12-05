@@ -29,6 +29,12 @@ export interface QuestResponse {
   doneAt: string | null;
 }
 
+export interface WeekAttemptResponse {
+  id: string;
+  note: string;
+  createdAt: string;
+}
+
 export interface WeekResponse {
   id: string;
   /** The Monday, "YYYY-MM-DD". */
@@ -36,4 +42,6 @@ export interface WeekResponse {
   /** Sorted by weekday, then position. */
   blocks: BlockResponse[];
   quests: QuestResponse[];
+  /** Brave attempts counted for this week, oldest first. */
+  attempts: WeekAttemptResponse[];
 }
