@@ -1,13 +1,186 @@
-// Prisma schema for No Game No Life.
-// Models are added in Prompt 2 (schema). See ../CLAUDE.md for the rules.
+// Prisma schema for No Game No Life (v1).
+// The rules behind it live in ../../CLAUDE.md. In short:
+//   - every reward is one XpEvent row, unique on (userId, sourceType, sourceId)
+//   - User.totalXp is a cache of the sum of XpEvent.amount, kept in the same transaction
+//   - levels are derived from totalXp, never stored
+//   - weeks are copied from the routine template once, then never change with it
+//
+// Extra CHECK constraints (weekday 0..6, hours > 0, ...) are added by hand in the
+// first migration's SQL, because Prisma's schema language can't express them.
 
 generator client {
-  provider             = "prisma-client"
-  output               = "../src/generated/prisma"
-  moduleFormat         = "esm"
-  importFileExtension  = "js"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+enum Locale {
+  ka
+  en
+}
+
+enum XpSourceType {
+  BLOCK
+  QUEST
+  ATTEMPT
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String
+  name         String
+  locale       Locale   @default(ka)
+  /// Cache of SUM(xp_events.amount) for this user. Only change it in the same
+  /// transaction as the xp_events insert/delete.
+  totalXp      Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  routineTemplate RoutineTemplate?
+  weeks           Week[]
+  attempts        Attempt[]
+  xpEvents        XpEvent[]
+
+  @@map("users")
+}
+
+/// Shared by all users. Which categories earn XP (and how much) is data, not code.
+model Category {
+  id        String @id @default(uuid()) @db.Uuid
+  /// Stable key used in code and translations: career, sport, work, life.
+  key       String @unique
+  xpPerHour Int    @default(0)
+  /// Hex color for the UI, e.g. #7C3AED.
+  color     String
+
+  templateBlocks TemplateBlock[]
+  blocks         Block[]
+
+  @@map("categories")
+}
+
+/// The user's "normal week". Copied into each new week the first time it is opened.
+model RoutineTemplate {
+  id     String @id @default(uuid()) @db.Uuid
+  /// One template per user in v1.
+  userId String @unique @db.Uuid
+  name   String
+
+  user   User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  blocks TemplateBlock[]
+
+  @@map("routine_templates")
+}
+
+model TemplateBlock {
+  id         String  @id @default(uuid()) @db.Uuid
+  templateId String  @db.Uuid
+  /// 0 = Monday ... 6 = Sunday
+  weekday    Int
+  /// Order within the day (0, 1, 2, ...).
+  position   Int
+  /// Free text shown to the user, e.g. "09:00–11:00" or "morning".
+  timeLabel  String
+  title      String
+  note       String?
+  categoryId String  @db.Uuid
+  hours      Decimal @db.Decimal(4, 2)
+
+  template RoutineTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  category Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@index([templateId, weekday, position])
+  @@map("template_blocks")
+}
+
+model Week {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  /// The Monday that starts this week (date only, no time).
+  startDate DateTime @db.Date
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  blocks   Block[]
+  quests   Quest[]
+  attempts Attempt[]
+
+  @@unique([userId, startDate])
+  @@map("weeks")
+}
+
+/// A real block in a real week. Starts as a copy of a TemplateBlock, then lives on its own.
+model Block {
+  id         String    @id @default(uuid()) @db.Uuid
+  weekId     String    @db.Uuid
+  weekday    Int
+  position   Int
+  timeLabel  String
+  title      String
+  note       String?
+  categoryId String    @db.Uuid
+  hours      Decimal   @db.Decimal(4, 2)
+  done       Boolean   @default(false)
+  doneAt     DateTime?
+
+  week     Week     @relation(fields: [weekId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@index([weekId, weekday, position])
+  @@map("blocks")
+}
+
+/// A weekly bonus goal. Completing it pays xpReward once.
+model Quest {
+  id       String    @id @default(uuid()) @db.Uuid
+  weekId   String    @db.Uuid
+  title    String
+  note     String?
+  xpReward Int
+  done     Boolean   @default(false)
+  doneAt   DateTime?
+
+  week Week @relation(fields: [weekId], references: [id], onDelete: Cascade)
+
+  @@index([weekId])
+  @@map("quests")
+}
+
+/// A brave attempt (applied, asked, tried), rewarded for effort, not outcome.
+model Attempt {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  weekId    String   @db.Uuid
+  note      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  week Week @relation(fields: [weekId], references: [id], onDelete: Cascade)
+
+  @@index([weekId])
+  @@map("attempts")
+}
+
+/// The XP ledger. One row per reward; the amount is frozen when earned.
+/// sourceId points at a Block, Quest or Attempt depending on sourceType
+/// (a "polymorphic" reference, so there is no foreign key on it).
+model XpEvent {
+  id         String       @id @default(uuid()) @db.Uuid
+  userId     String       @db.Uuid
+  sourceType XpSourceType
+  sourceId   String       @db.Uuid
+  amount     Int
+  createdAt  DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// Ticking twice never pays twice.
+  @@unique([userId, sourceType, sourceId])
+  /// For GET /me/xp-events?from&to
+  @@index([userId, createdAt])
+  @@map("xp_events")
 }
