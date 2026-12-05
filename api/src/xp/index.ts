@@ -9,3 +9,4 @@ export {
   type LevelInfo,
   type Title,
 } from './levels.js';
+export { xpResult, type XpResult } from './xp-result.js';
