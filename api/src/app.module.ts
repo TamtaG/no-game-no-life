@@ -1,11 +1,18 @@
-import { Module } from '@nestjs/common';
+import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
+import { APP_PIPE } from '@nestjs/core';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { WeeksModule } from './weeks/weeks.module.js';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, WeeksModule],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    // Validates every @Param/@Body/@Query that declares a { schema } (Zod); invalid input → 400.
+    // Registered here (not in main.ts) so e2e tests, which skip main.ts, validate too.
+    { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
+  ],
 })
 export class AppModule {}
