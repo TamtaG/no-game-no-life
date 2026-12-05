@@ -2,12 +2,14 @@ import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
 import { APP_PIPE } from '@nestjs/core';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { AttemptsModule } from './attempts/attempts.module.js';
 import { BlocksModule } from './blocks/blocks.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { QuestsModule } from './quests/quests.module.js';
 import { WeeksModule } from './weeks/weeks.module.js';
 
 @Module({
-  imports: [PrismaModule, WeeksModule, BlocksModule],
+  imports: [PrismaModule, WeeksModule, BlocksModule, QuestsModule, AttemptsModule],
   controllers: [AppController],
   providers: [
     AppService,

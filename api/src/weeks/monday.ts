@@ -41,3 +41,11 @@ export const mondayParam = z
     }
     return date;
   });
+
+/** The Monday (UTC) of the week containing `now`. */
+export function mondayOf(now: Date): Date {
+  const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const daysSinceMonday = (day.getUTCDay() + 6) % 7; // Sunday (0) → 6, Monday (1) → 0
+  day.setUTCDate(day.getUTCDate() - daysSinceMonday);
+  return day;
+}

@@ -31,6 +31,19 @@ export class WeeksService {
     return this.toResponse(week, await this.ratesFor(userId));
   }
 
+  /**
+   * The id of the user's week starting on `monday`, creating it from the
+   * template first if needed (same rules as opening it). Used when a quest or
+   * attempt is added to a week that hasn't been opened yet.
+   */
+  async ensureWeekId(userId: string, monday: Date): Promise<string> {
+    const existing = await this.prisma.week.findUnique({
+      where: { userId_startDate: { userId, startDate: monday } },
+      select: { id: true },
+    });
+    return existing?.id ?? (await this.createFromTemplate(userId, monday)).id;
+  }
+
   private find(userId: string, monday: Date): Promise<WeekWithItems | null> {
     return this.prisma.week.findUnique({
       where: { userId_startDate: { userId, startDate: monday } },

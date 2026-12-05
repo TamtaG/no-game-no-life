@@ -1,4 +1,4 @@
-import { isMonday, mondayParam, parseIsoDate, toIsoDate } from './monday.js';
+import { isMonday, mondayOf, mondayParam, parseIsoDate, toIsoDate } from './monday.js';
 
 describe('parseIsoDate', () => {
   it('parses a real date as UTC midnight', () => {
@@ -43,5 +43,17 @@ describe('mondayParam', () => {
 
     const garbage = mondayParam.safeParse('2026-02-30');
     expect(garbage.error?.issues[0]?.message).toMatch(/YYYY-MM-DD/);
+  });
+});
+
+describe('mondayOf', () => {
+  it.each([
+    ['2026-11-30T00:00:00Z', '2026-11-30'], // Monday itself
+    ['2026-12-05T13:45:00Z', '2026-11-30'], // Saturday
+    ['2026-12-06T23:59:59Z', '2026-11-30'], // Sunday, last second
+    ['2026-12-07T00:00:00Z', '2026-12-07'], // next Monday
+    ['2027-01-01T10:00:00Z', '2026-12-28'], // across a year boundary
+  ])('%s → %s', (now, monday) => {
+    expect(toIsoDate(mondayOf(new Date(now)))).toBe(monday);
   });
 });
