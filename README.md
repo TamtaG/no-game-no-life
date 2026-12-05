@@ -15,7 +15,8 @@ no-game-no-life/
 
 ## Requirements
 
-- Node.js 22+ (developed on 26) and npm
+- Node.js 22.12 or newer (developed on 26; see `.nvmrc`) and npm. Check with `node -v`.
+  Older Node (for example 20.12) fails with `ERR_REQUIRE_ESM` errors from Prisma.
 - Docker Desktop (for PostgreSQL)
 
 ## First-time setup
