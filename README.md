@@ -9,7 +9,7 @@ Georgian-first and bilingual (ქართული / English).
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?logo=prisma&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-116%20passing-2ea44f)
+[![CI](https://github.com/TamtaG/no-game-no-life/actions/workflows/ci.yml/badge.svg)](https://github.com/TamtaG/no-game-no-life/actions/workflows/ci.yml)
 
 ![The week view on desktop](docs/screenshots/desktop-en.png)
 
@@ -77,7 +77,7 @@ erDiagram
 | API | NestJS 12, TypeScript (strict, ESM), Zod validation |
 | Database | PostgreSQL 16 in Docker, Prisma 7 ORM and migrations |
 | Web | React 19, Vite, TanStack Query, canvas-confetti |
-| Tests | Vitest + Supertest: 52 unit and 64 end-to-end tests against a real database |
+| Tests | Vitest + Supertest: 52 unit and 64 end-to-end tests against a real database, run by GitHub Actions on every push |
 | Tooling | oxlint, Prettier |
 
 ## API
