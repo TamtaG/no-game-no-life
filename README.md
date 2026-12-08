@@ -27,7 +27,7 @@ Georgian-first and bilingual (ქართული / English).
 <p>
   <img src="docs/screenshots/mobile-ka.png" alt="Phone view in Georgian: today first, with a day strip" width="300">
   &nbsp;
-  <img src="docs/screenshots/level-up.png" alt="Level-up celebration" width="520">
+  <img src="docs/screenshots/level-up.png" alt="Level-up celebration" width="300">
 </p>
 
 ## Engineering highlights
@@ -44,6 +44,7 @@ The interesting part is making XP **correct**: a reward must be paid exactly onc
 - **Copy-on-create weeks.** Opening a week the first time copies the template in one transaction. Two tabs opening the same new week at once both get the same, complete week.
 - **The database guards the rules too.** CHECK constraints enforce weekday 0–6, a week starts on a Monday, XP is always positive, and more. A data migration moved XP rates from categories to archetypes without losing data.
 - **Instant UI that stays honest.** The tick and "+80 XP" appear immediately (optimistic UI with TanStack Query); the server's answer then replaces the guess. Failures roll back with a message.
+- **Themeable design.** The "Aurora" look (dark glass, calm periwinkle and mint) is built entirely from CSS theme tokens, category colors included, so more themes are one token set each.
 - **Georgian-first i18n.** Every string goes through `ka`/`en` translation keys, with self-hosted Georgian fonts and our own month names (browsers don't reliably ship Georgian date data).
 
 ## Architecture

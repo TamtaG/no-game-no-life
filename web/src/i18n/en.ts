@@ -5,6 +5,7 @@ export const en = {
   'app.retry': 'Try again',
   'app.saveError': "Couldn't save that. Please try again.",
 
+  'level.short': 'LVL',
   'level.label': 'Level {level}',
   'level.toNext': '{xp} XP to level {next}',
   'level.total': '{xp} XP total',

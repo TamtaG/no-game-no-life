@@ -19,7 +19,7 @@ export function BlockCard({ block, monday }: { block: Block; monday: string }) {
   const categoryKey = `category.${block.category.key}` as TranslationKey;
 
   return (
-    <div className="block" data-done={block.done} style={{ '--cat': block.category.color } as React.CSSProperties}>
+    <div className="block" data-done={block.done} style={{ '--cat': `var(--cat-${block.category.key}, ${block.category.color})` } as React.CSSProperties}>
       <button
         type="button"
         className="check"
@@ -33,12 +33,16 @@ export function BlockCard({ block, monday }: { block: Block; monday: string }) {
         </svg>
       </button>
       <div className="block-body">
-        <div className="block-time tabular">{block.timeLabel}</div>
         <div className="block-title">{block.title}</div>
-        <div className="block-meta">
-          <span className="cat-chip">{t(categoryKey)}</span>
-          <span className="muted tabular">{block.hours} h</span>
-          {block.xp > 0 && <span className="xp-badge tabular">+{block.xp}</span>}
+        <div className="block-meta tabular">
+          <span className="meta-group">
+            <span className="dot" aria-hidden="true" />
+            {block.timeLabel}
+          </span>
+          <span className="meta-group">
+            {t(categoryKey)} · {block.hours}h
+          </span>
+          {block.xp > 0 && <span className="xp-badge">+{block.xp}</span>}
         </div>
         {block.note && <div className="block-note">{block.note}</div>}
       </div>

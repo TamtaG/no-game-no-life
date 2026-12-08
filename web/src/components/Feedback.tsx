@@ -11,7 +11,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const celebrate = useCallback((level: number, title: Title) => {
     setLevelUp({ level, title });
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const colors = ['#5B3DF5', '#FFB020', '#10B981', '#FF5C8A', '#3B82F6'];
+      const colors = ['#8B95FF', '#5EE6C8', '#A9B1FF', '#E8EAF2', '#6AA8FF'];
       void confetti({ particleCount: 140, spread: 90, origin: { y: 0.6 }, colors, zIndex: 1000 });
       setTimeout(() => void confetti({ particleCount: 80, angle: 60, spread: 70, origin: { x: 0 }, colors, zIndex: 1000 }), 250);
       setTimeout(() => void confetti({ particleCount: 80, angle: 120, spread: 70, origin: { x: 1 }, colors, zIndex: 1000 }), 400);

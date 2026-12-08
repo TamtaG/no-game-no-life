@@ -7,6 +7,7 @@ export const ka: Record<TranslationKey, string> = {
   'app.retry': 'ხელახლა ცდა',
   'app.saveError': 'ვერ შევინახე. სცადე ხელახლა.',
 
+  'level.short': 'დონე',
   'level.label': 'დონე {level}',
   'level.toNext': '{xp} XP {next} დონემდე',
   'level.total': 'სულ {xp} XP',

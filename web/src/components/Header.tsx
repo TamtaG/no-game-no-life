@@ -12,13 +12,18 @@ export function Header({ me }: { me: Me | undefined }) {
         <div className="brand">{t('app.name')}</div>
 
         <div className="player" aria-live="polite">
-          <div className="level-badge" key={me?.level}>
-            <span className="level-number">{me?.level ?? '·'}</span>
+          <div className="level-ring" style={{ '--p': progress } as React.CSSProperties}>
+            <div className="level-ring-inner">
+              <span className="level-ring-label">{t('level.short')}</span>
+              <span className="level-number" key={me?.level}>
+                {me?.level ?? '·'}
+              </span>
+            </div>
           </div>
           <div className="player-text">
             <div className="player-title">
-              {me ? titleName(me.title) : '…'}
-              <span className="player-level">{me ? t('level.label', { level: me.level }) : ''}</span>
+              <span className="player-name">{me ? titleName(me.title) : '…'}</span>
+              <span className="player-total tabular">{me ? `${me.totalXp} XP` : ''}</span>
             </div>
             <div
               className="xp-bar"
@@ -30,15 +35,8 @@ export function Header({ me }: { me: Me | undefined }) {
             >
               <div className="xp-bar-fill" style={{ transform: `scaleX(${progress})` }} />
             </div>
-            <div className="player-xp">
-              {me ? (
-                <>
-                  <span className="tabular">{t('level.toNext', { xp: me.xpForNextLevel - me.xpIntoLevel, next: me.level + 1 })}</span>
-                  <span className="muted tabular">{t('level.total', { xp: me.totalXp })}</span>
-                </>
-              ) : (
-                ' '
-              )}
+            <div className="player-xp tabular">
+              {me ? t('level.toNext', { xp: me.xpForNextLevel - me.xpIntoLevel, next: me.level + 1 }) : '\u00a0'}
             </div>
           </div>
         </div>
