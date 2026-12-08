@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { API_URL } from './api/client';
 import { useMe, useWeek } from './api/hooks';
 import { AttemptsPanel } from './components/AttemptsPanel';
 import { Header } from './components/Header';
@@ -33,7 +34,7 @@ export default function App() {
 
         {error ? (
           <div className="error-card" role="alert">
-            <p>{t('app.loadError', { url: import.meta.env.VITE_API_URL ?? 'http://localhost:3100' })}</p>
+            <p>{t('app.loadError', { url: API_URL })}</p>
             <button type="button" className="button" onClick={() => void Promise.all([me.refetch(), week.refetch()])}>
               {t('app.retry')}
             </button>

@@ -1,6 +1,12 @@
 import type { Me, Quest, Week, WeekAttempt, XpResult } from './types';
 
-const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3100';
+/**
+ * Where the API is. If VITE_API_URL is set, use it. Otherwise use port 3100 on
+ * the same address the page was opened from: localhost:3100 on this computer,
+ * 172.17.x.x:3100 when a phone on the same Wi-Fi opens the Mac's address.
+ */
+export const API_URL: string =
+  import.meta.env.VITE_API_URL || `${window.location.protocol}//${window.location.hostname}:3100`;
 
 /** An API error with the HTTP status and the server's message. */
 export class ApiError extends Error {
@@ -14,7 +20,7 @@ export class ApiError extends Error {
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${BASE_URL}${path}`, {
+    res = await fetch(`${API_URL}${path}`, {
       method,
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),

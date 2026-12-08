@@ -131,6 +131,7 @@ Until sign-in is built (Milestone 2), every request acts as the seeded demo user
 | api | `npm run db:seed` | Load categories, the default `builder` archetype and its XP rates, and the demo user (`demo@ngnl.local`); safe to rerun |
 | api | `npm run db:reset` | **Wipe** the local database, re-apply all migrations and seed |
 | api | `npm run prisma:studio` | Browse the database in the browser |
+| web | `npm run dev:lan` | Serve the web app to phones on the same Wi-Fi (set `ALLOW_LAN_ORIGINS=true` in `api/.env`; no login yet, so home networks only) |
 | api / web | `npm run lint` | Lint with oxlint |
 | root | `docker compose down` | Stop the database (data is kept) |
 
