@@ -39,6 +39,19 @@ export const en = {
   'levelUp.body': 'All that effort is adding up. Keep going.',
   'levelUp.continue': 'Continue',
 
+  'settings.open': 'Settings',
+  'settings.title': 'Settings',
+  'settings.theme': 'Theme',
+  'settings.language': 'Language',
+  'settings.close': 'Close',
+  'settings.savedOnDevice': 'Saved on this device.',
+  'theme.aurora': 'Aurora',
+  'theme.aurora.hint': 'Dark glass, calm glow',
+  'theme.lumen': 'Lumen',
+  'theme.lumen.hint': 'Light and precise',
+  'theme.mission': 'Mission',
+  'theme.mission.hint': 'Calm game HUD',
+
   'lang.switch': 'ქართული',
 
   'day.0': 'Monday', 'day.1': 'Tuesday', 'day.2': 'Wednesday', 'day.3': 'Thursday',

@@ -5,6 +5,13 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>No Game No Life</title>
+    <script>
+      // Apply the saved theme before the page draws (see src/lib/theme.ts).
+      try {
+        var t = localStorage.getItem('ngnl.theme');
+        if (t === 'aurora' || t === 'lumen' || t === 'mission') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
     <meta name="theme-color" content="#0B0D14" />
   </head>
   <body>

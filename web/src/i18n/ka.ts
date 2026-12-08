@@ -41,6 +41,19 @@ export const ka: Record<TranslationKey, string> = {
   'levelUp.body': 'შენი შრომა ნაყოფს იძლევა. გააგრძელე.',
   'levelUp.continue': 'გაგრძელება',
 
+  'settings.open': 'პარამეტრები',
+  'settings.title': 'პარამეტრები',
+  'settings.theme': 'თემა',
+  'settings.language': 'ენა',
+  'settings.close': 'დახურვა',
+  'settings.savedOnDevice': 'ინახება ამ მოწყობილობაზე.',
+  'theme.aurora': 'Aurora',
+  'theme.aurora.hint': 'მუქი მინა, მშვიდი ნათება',
+  'theme.lumen': 'Lumen',
+  'theme.lumen.hint': 'ღია და ზუსტი',
+  'theme.mission': 'Mission',
+  'theme.mission.hint': 'მშვიდი სათამაშო HUD',
+
   'lang.switch': 'English',
 
   'day.0': 'ორშაბათი', 'day.1': 'სამშაბათი', 'day.2': 'ოთხშაბათი', 'day.3': 'ხუთშაბათი',
