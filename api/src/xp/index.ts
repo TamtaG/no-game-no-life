@@ -11,3 +11,4 @@ export {
 } from './levels.js';
 export { xpResult, type XpResult } from './xp-result.js';
 export { BRAVE_ATTEMPT_XP, QUEST_XP_MIN, QUEST_XP_MAX } from './rewards.js';
+export { userRates } from './rates.js';

@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { blockXp, rateFor, type CategoryRate } from '../xp/index.js';
+import { userRates, type CategoryRate } from '../xp/index.js';
+import { toBlockResponse } from './block.mapper.js';
 import { toIsoDate } from './monday.js';
 import type { WeekResponse } from './week.response.js';
 
@@ -29,7 +30,7 @@ export class WeeksService {
    */
   async getOrCreate(userId: string, monday: Date): Promise<WeekResponse> {
     const week = (await this.find(userId, monday)) ?? (await this.createFromTemplate(userId, monday));
-    return this.toResponse(week, await this.ratesFor(userId));
+    return this.toResponse(week, await userRates(this.prisma, userId));
   }
 
   /**
@@ -88,32 +89,11 @@ export class WeeksService {
     }
   }
 
-  /** The XP rates of the user's archetype (empty if they have none yet). */
-  private async ratesFor(userId: string): Promise<CategoryRate[]> {
-    const user = await this.prisma.user.findUniqueOrThrow({
-      where: { id: userId },
-      select: { archetype: { select: { rates: { select: { categoryId: true, xpPerHour: true } } } } },
-    });
-    return user.archetype?.rates ?? [];
-  }
-
   private toResponse(week: WeekWithItems, rates: CategoryRate[]): WeekResponse {
     return {
       id: week.id,
       startDate: toIsoDate(week.startDate),
-      blocks: week.blocks.map((b) => ({
-        id: b.id,
-        weekday: b.weekday,
-        position: b.position,
-        timeLabel: b.timeLabel,
-        title: b.title,
-        note: b.note,
-        category: { key: b.category.key, color: b.category.color },
-        hours: b.hours.toNumber(),
-        done: b.done,
-        doneAt: b.doneAt?.toISOString() ?? null,
-        xp: blockXp(b.hours.toString(), rateFor(rates, b.categoryId)),
-      })),
+      blocks: week.blocks.map((b) => toBlockResponse(b, rates)),
       quests: week.quests.map((q) => ({
         id: q.id,
         title: q.title,

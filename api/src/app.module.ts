@@ -7,10 +7,11 @@ import { BlocksModule } from './blocks/blocks.module.js';
 import { MeModule } from './me/me.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { QuestsModule } from './quests/quests.module.js';
+import { TemplateModule } from './template/template.module.js';
 import { WeeksModule } from './weeks/weeks.module.js';
 
 @Module({
-  imports: [PrismaModule, WeeksModule, BlocksModule, QuestsModule, AttemptsModule, MeModule],
+  imports: [PrismaModule, WeeksModule, BlocksModule, QuestsModule, AttemptsModule, MeModule, TemplateModule],
   controllers: [AppController],
   providers: [
     AppService,
