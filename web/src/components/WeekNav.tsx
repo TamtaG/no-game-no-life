@@ -2,7 +2,14 @@ import type { Week } from '../api/types';
 import { addDays, addWeeks, currentMonday } from '../lib/dates';
 import { useI18n } from '../i18n/i18n';
 
-export function WeekNav({ monday, week, onChange }: { monday: string; week: Week | undefined; onChange: (m: string) => void }) {
+export function WeekNav(props: {
+  monday: string;
+  week: Week | undefined;
+  onChange: (m: string) => void;
+  onOpenTemplate: () => void;
+  onSaveAsTemplate: () => void;
+}) {
+  const { monday, week, onChange } = props;
   const { t, dayMonth } = useI18n();
   const isThisWeek = monday === currentMonday();
   const range = `${dayMonth(addDays(monday, 0))} – ${dayMonth(addDays(monday, 6))}`;
@@ -31,6 +38,14 @@ export function WeekNav({ monday, week, onChange }: { monday: string; week: Week
           {t('week.earnedOfAvailable', { earned, available })}
         </div>
       )}
+      <div className="week-actions">
+        <button type="button" className="chip-button" onClick={props.onOpenTemplate}>
+          {t('week.normalWeek')}
+        </button>
+        <button type="button" className="chip-button" onClick={props.onSaveAsTemplate} disabled={!week || week.blocks.length === 0}>
+          {t('week.saveAsNormal')}
+        </button>
+      </div>
     </nav>
   );
 }

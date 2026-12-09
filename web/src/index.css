@@ -427,8 +427,59 @@ p { margin: 0; }
 .segment { position: relative; display: grid; place-items: center; height: 40px; border-radius: var(--radius-small); cursor: pointer; font-weight: 500; color: var(--muted); transition: background 0.2s, color 0.2s; }
 .segment[data-selected='true'] { background: var(--accent-soft); color: var(--ink); box-shadow: inset 0 0 0 1px var(--accent-line); }
 
+/* ---------- editing ---------- */
+.block-body {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; align-items: stretch;
+  background: none; border: 0; padding: 2px 0; margin: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; border-radius: 8px;
+}
+.block-body:hover .block-title { color: var(--accent-ink); }
+.block-template { padding-left: 16px; border-left: 3px solid var(--cat); }
+.add-block {
+  display: flex; align-items: center; justify-content: center; gap: 6px; height: 40px; width: 100%;
+  border: 1px dashed var(--line-strong); border-radius: var(--radius-small); background: transparent;
+  color: var(--muted); font-size: 0.85rem; transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+.add-block:hover { color: var(--ink); border-color: var(--accent-line); background: var(--accent-soft); }
+.week-actions { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.week-actions .chip-button { height: 36px; font-size: 0.82rem; }
+
+.editor { display: flex; flex-direction: column; gap: 16px; }
+.field { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.field-label { padding: 0; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.field .input { flex: none; }
+.field-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 10px; }
+.field-hours .input-xp { width: 100%; }
+.field-error { color: var(--danger); font-size: 0.8rem; margin-top: -8px; }
+.field-note { font-size: 0.8rem; color: var(--muted); }
+.day-picker { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.day-pick, .category-pick { position: relative; cursor: pointer; }
+.day-pick input, .category-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.day-pick span {
+  display: grid; place-items: center; height: 38px; border-radius: var(--radius-small); border: 1px solid var(--line);
+  background: var(--glass); font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); text-transform: uppercase;
+}
+.day-pick[data-selected='true'] span { background: var(--accent-soft); border-color: var(--accent-line); color: var(--ink); }
+.category-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+.category-pick {
+  display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 99px;
+  border: 1px solid var(--line); background: var(--glass); color: var(--muted); font-size: 0.88rem;
+}
+.category-pick .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cat); }
+.category-pick[data-selected='true'] { color: var(--ink); border-color: var(--cat); background: color-mix(in srgb, var(--cat) 12%, transparent); }
+.day-pick:has(input:focus-visible) span, .category-pick:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.editor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.delete-link { align-self: flex-start; color: var(--danger); }
+.delete-confirm { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--radius); border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent); background: color-mix(in srgb, var(--danger) 8%, transparent); }
+.button-danger { background: var(--danger); color: var(--on-accent); }
+.confirm-body { color: var(--muted); line-height: 1.5; }
+
+.template-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.template-heading { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.template-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.unsaved-pill { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; color: var(--accent-ink); background: var(--accent-soft); border: 1px solid var(--accent-line); padding: 3px 9px; border-radius: 99px; }
+
 /* Georgian has no capital letters: the wide spacing meant for uppercase labels only breaks words apart. */
-:root[lang='ka'] :is(.setting-label, .panel-title, .level-ring-label, .today-pill, .day-tab-name, .block-meta, .level-up-eyebrow, .player-xp, .week-earned) {
+:root[lang='ka'] :is(.field-label, .day-pick span, .unsaved-pill, .setting-label, .panel-title, .level-ring-label, .today-pill, .day-tab-name, .block-meta, .level-up-eyebrow, .player-xp, .week-earned) {
   letter-spacing: 0;
 }
 

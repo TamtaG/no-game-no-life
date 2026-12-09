@@ -1,4 +1,4 @@
-import type { Me, Quest, Week, WeekAttempt, XpResult } from './types';
+import type { Block, BlockInput, Category, Me, Quest, Template, Week, WeekAttempt, XpResult } from './types';
 
 /**
  * Where the API is. If VITE_API_URL is set, use it. Otherwise use port 3100 on
@@ -52,4 +52,14 @@ export const api = {
   createAttempt: (monday: string, note: string) =>
     call<{ attempt: WeekAttempt; xp: XpResult }>('POST', '/attempts', { note, monday }),
   deleteAttempt: (id: string) => call<XpResult>('DELETE', `/attempts/${id}`),
+
+  categories: () => call<Category[]>('GET', '/categories'),
+  createBlock: (monday: string, input: BlockInput) => call<Block>('POST', `/weeks/${monday}/blocks`, input),
+  updateBlock: (id: string, patch: Partial<BlockInput>) =>
+    call<{ block: Block; xp: XpResult }>('PATCH', `/blocks/${id}`, patch),
+  deleteBlock: (id: string) => call<XpResult>('DELETE', `/blocks/${id}`),
+
+  template: () => call<Template>('GET', '/template'),
+  saveTemplate: (blocks: BlockInput[]) => call<Template>('PUT', '/template', { blocks }),
+  saveWeekAsTemplate: (monday: string) => call<Template>('POST', `/weeks/${monday}/save-as-template`),
 };

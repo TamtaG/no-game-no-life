@@ -2,15 +2,38 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFeedback } from '../components/feedback-context';
 import { useI18n } from '../i18n/i18n';
 import { api } from './client';
-import type { Me, Week, XpResult } from './types';
+import type { BlockInput, Me, Template, Week, XpResult } from './types';
 
 export const keys = {
   me: ['me'] as const,
   week: (monday: string) => ['week', monday] as const,
+  categories: ['categories'] as const,
+  template: ['template'] as const,
 };
 
 export const useMe = () => useQuery({ queryKey: keys.me, queryFn: api.me });
 export const useWeek = (monday: string) => useQuery({ queryKey: keys.week(monday), queryFn: () => api.week(monday) });
+
+/** Takes the server's XP numbers as the truth for the header; celebrates a level up. */
+function applyXpResult(
+  queryClient: ReturnType<typeof useQueryClient>,
+  result: XpResult,
+  celebrate: (level: number, title: XpResult['title']) => void,
+): void {
+  queryClient.setQueryData<Me>(keys.me, (me) =>
+    me
+      ? {
+          ...me,
+          totalXp: result.totalXp,
+          level: result.level,
+          title: result.title,
+          xpIntoLevel: result.xpIntoLevel,
+          xpForNextLevel: result.xpForNextLevel,
+        }
+      : me,
+  );
+  if (result.leveledUp) celebrate(result.level, result.title);
+}
 
 /**
  * One recipe for every action that changes XP (tick, quest, attempt):
@@ -57,21 +80,7 @@ function useXpAction<V>(options: {
       if (context?.previousMe) queryClient.setQueryData(keys.me, context.previousMe);
       toast(t('app.saveError'));
     },
-    onSuccess: (result) => {
-      queryClient.setQueryData<Me>(keys.me, (me) =>
-        me
-          ? {
-              ...me,
-              totalXp: result.totalXp,
-              level: result.level,
-              title: result.title,
-              xpIntoLevel: result.xpIntoLevel,
-              xpForNextLevel: result.xpForNextLevel,
-            }
-          : me,
-      );
-      if (result.leveledUp) celebrate(result.level, result.title);
-    },
+    onSuccess: (result) => applyXpResult(queryClient, result, celebrate),
     onSettled: () => queryClient.invalidateQueries({ queryKey: weekKey }),
   });
 }
@@ -131,6 +140,77 @@ export function useAddQuest(monday: string) {
   return useMutation({
     mutationFn: (input: { title: string; xpReward: number }) => api.createQuest(monday, input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.week(monday) }),
+    onError: () => toast(t('app.saveError')),
+  });
+}
+
+// ------------------------------------------------------------- editing
+
+export const useCategories = () =>
+  useQuery({ queryKey: keys.categories, queryFn: api.categories, staleTime: 60 * 60 * 1000 });
+
+/**
+ * Add, edit and delete blocks in a week. Not optimistic (an edit form waits
+ * for the save); the server's XP result updates the header, and the week is
+ * reloaded so it shows exactly what was saved.
+ */
+export function useBlockEditing(monday: string) {
+  const queryClient = useQueryClient();
+  const { celebrate, toast } = useFeedback();
+  const { t } = useI18n();
+  const refresh = () => queryClient.invalidateQueries({ queryKey: keys.week(monday) });
+  const onError = () => toast(t('app.saveError'));
+
+  const add = useMutation({
+    mutationFn: (input: BlockInput) => api.createBlock(monday, input),
+    onSuccess: refresh,
+    onError,
+  });
+  const update = useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: Partial<BlockInput> }) => api.updateBlock(id, patch),
+    onSuccess: async ({ xp }) => {
+      applyXpResult(queryClient, xp, celebrate);
+      await refresh();
+    },
+    onError,
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => api.deleteBlock(id),
+    onSuccess: async (xp) => {
+      applyXpResult(queryClient, xp, celebrate);
+      await refresh();
+    },
+    onError,
+  });
+  return { add, update, remove };
+}
+
+export const useTemplate = () => useQuery({ queryKey: keys.template, queryFn: api.template });
+
+export function useSaveTemplate() {
+  const queryClient = useQueryClient();
+  const { toast } = useFeedback();
+  const { t } = useI18n();
+  return useMutation({
+    mutationFn: (blocks: BlockInput[]) => api.saveTemplate(blocks),
+    onSuccess: (template) => {
+      queryClient.setQueryData<Template>(keys.template, template);
+      toast(t('template.saved'));
+    },
+    onError: () => toast(t('app.saveError')),
+  });
+}
+
+export function useSaveWeekAsTemplate(monday: string) {
+  const queryClient = useQueryClient();
+  const { toast } = useFeedback();
+  const { t } = useI18n();
+  return useMutation({
+    mutationFn: () => api.saveWeekAsTemplate(monday),
+    onSuccess: (template) => {
+      queryClient.setQueryData<Template>(keys.template, template);
+      toast(t('template.savedFromWeek'));
+    },
     onError: () => toast(t('app.saveError')),
   });
 }

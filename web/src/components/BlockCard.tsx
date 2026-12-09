@@ -4,7 +4,7 @@ import type { Block } from '../api/types';
 import type { TranslationKey } from '../i18n/en';
 import { useI18n } from '../i18n/i18n';
 
-export function BlockCard({ block, monday }: { block: Block; monday: string }) {
+export function BlockCard({ block, monday, onEdit }: { block: Block; monday: string; onEdit: (block: Block) => void }) {
   const { t } = useI18n();
   const toggle = useToggleBlock(monday);
   const [popKey, setPopKey] = useState(0);
@@ -32,9 +32,9 @@ export function BlockCard({ block, monday }: { block: Block; monday: string }) {
           <path d="M5 12.5l4.5 4.5L19 7.5" />
         </svg>
       </button>
-      <div className="block-body">
-        <div className="block-title">{block.title}</div>
-        <div className="block-meta tabular">
+      <button type="button" className="block-body" onClick={() => onEdit(block)} aria-label={t('block.edit', { title: block.title })}>
+        <span className="block-title">{block.title}</span>
+        <span className="block-meta tabular">
           <span className="meta-group">
             <span className="dot" aria-hidden="true" />
             {block.timeLabel}
@@ -43,9 +43,9 @@ export function BlockCard({ block, monday }: { block: Block; monday: string }) {
             {t(categoryKey)} · {block.hours}h
           </span>
           {block.xp > 0 && <span className="xp-badge">+{block.xp}</span>}
-        </div>
-        {block.note && <div className="block-note">{block.note}</div>}
-      </div>
+        </span>
+        {block.note && <span className="block-note">{block.note}</span>}
+      </button>
       {popKey > 0 && (
         <span key={popKey} className="xp-pop" aria-hidden="true">
           +{block.xp} XP

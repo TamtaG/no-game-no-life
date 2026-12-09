@@ -68,3 +68,35 @@ export interface Week {
   quests: Quest[];
   attempts: WeekAttempt[];
 }
+
+export interface Category {
+  key: string;
+  color: string;
+}
+
+/** What the edit form sends for a block (in a week or in the normal week). */
+export interface BlockInput {
+  weekday: number;
+  title: string;
+  timeLabel: string;
+  note: string | null;
+  categoryKey: string;
+  hours: number;
+}
+
+export interface TemplateBlock {
+  id: string;
+  weekday: number;
+  position: number;
+  timeLabel: string;
+  title: string;
+  note: string | null;
+  category: Category;
+  hours: number;
+  xp: number;
+}
+
+export interface Template {
+  name: string;
+  blocks: TemplateBlock[];
+}
