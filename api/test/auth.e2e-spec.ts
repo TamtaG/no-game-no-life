@@ -44,6 +44,8 @@ describe('authentication (e2e)', () => {
   });
 
   afterAll(async () => {
+    const users = await prisma.user.findMany({ where: { email: { in: emails } }, select: { id: true } });
+    await prisma.session.deleteMany({ where: { userId: { in: users.map((u) => u.id) } } });
     await prisma.user.deleteMany({ where: { email: { in: emails } } });
     await t.app.close();
   });

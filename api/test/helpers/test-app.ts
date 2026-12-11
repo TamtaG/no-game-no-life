@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from '../../src/app.module.js';
+import { PrismaService } from '../../src/prisma/prisma.service.js';
 
 export interface TestApp {
   app: INestApplication<App>;
@@ -31,6 +32,14 @@ export async function createTestApp(): Promise<TestApp> {
 
   const sessions = app.get(SessionService);
   const cookies = new Map<string, string>();
+
+  // Sessions have no foreign key to users, so deleting a test user leaves its
+  // sessions behind: remove the ones this test app made when it closes.
+  const close = app.close.bind(app);
+  app.close = async () => {
+    await app.get(PrismaService).session.deleteMany({ where: { userId: { in: [...cookies.keys()] } } });
+    await close();
+  };
 
   return {
     app,

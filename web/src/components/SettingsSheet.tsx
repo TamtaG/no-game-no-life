@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { api } from '../api/client';
+import { keys, useMe } from '../api/hooks';
 import type { TranslationKey } from '../i18n/en';
 import { useI18n, type Locale } from '../i18n/i18n';
 import { applyTheme, savedTheme, THEMES, type Theme } from '../lib/theme';
@@ -19,6 +22,21 @@ const LOCALES: { value: Locale; label: string }[] = [
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const { t, locale, setLocale } = useI18n();
   const [theme, setTheme] = useState<Theme>(savedTheme);
+  const me = useMe();
+  const queryClient = useQueryClient();
+  const [signingOut, setSigningOut] = useState(false);
+
+  const signOut = async () => {
+    setSigningOut(true);
+    try {
+      await api.signOut();
+    } finally {
+      onClose();
+      // Forget this user's data, then ask "who am I" again: the 401 shows the sign-in screen.
+      queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== keys.me[0] });
+      void queryClient.resetQueries({ queryKey: keys.me });
+    }
+  };
   const closeButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -97,6 +115,13 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
             ))}
           </div>
         </fieldset>
+
+        <div className="setting account">
+          <p className="setting-note">{me.data ? t('auth.signedInAs', { email: me.data.email }) : ''}</p>
+          <button type="button" className="chip-button" onClick={() => void signOut()} disabled={signingOut}>
+            {t('auth.signOut')}
+          </button>
+        </div>
       </div>
     </div>,
     document.body,

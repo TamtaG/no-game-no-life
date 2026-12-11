@@ -478,6 +478,27 @@ p { margin: 0; }
 .template-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .unsaved-pill { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; color: var(--accent-ink); background: var(--accent-soft); border: 1px solid var(--accent-line); padding: 3px 9px; border-radius: 99px; }
 
+/* ---------- sign-in ---------- */
+.auth { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+.auth-card {
+  width: min(420px, 100%); display: flex; flex-direction: column; gap: 18px;
+  background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius-modal); padding: 24px;
+  box-shadow: var(--card-shadow), 0 0 80px -30px var(--glow-a);
+}
+.auth-top { display: flex; align-items: center; justify-content: space-between; }
+.auth-top .chip-button { height: 34px; font-size: 0.8rem; }
+.auth-ring {
+  align-self: center; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(closest-side, var(--bg-raised) 80%, transparent 81%), conic-gradient(var(--accent), var(--xp), var(--accent));
+  box-shadow: 0 0 36px -8px var(--glow-a); font-family: var(--font-display); font-weight: 700; font-size: 1.6rem;
+}
+.auth-tagline { text-align: center; color: var(--muted); font-size: 0.9rem; }
+.auth-title { font-size: 1.5rem; font-weight: 600; }
+.auth-error { color: var(--danger); font-size: 0.88rem; padding: 10px 12px; border-radius: var(--radius-small); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.auth-switch { align-self: center; color: var(--accent-ink); }
+.account { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+.account .setting-note { min-width: 0; overflow-wrap: anywhere; }
+
 /* Georgian has no capital letters: the wide spacing meant for uppercase labels only breaks words apart. */
 :root[lang='ka'] :is(.field-label, .day-pick span, .unsaved-pill, .setting-label, .panel-title, .level-ring-label, .today-pill, .day-tab-name, .block-meta, .level-up-eyebrow, .player-xp, .week-earned) {
   letter-spacing: 0;

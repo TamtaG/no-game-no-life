@@ -13,7 +13,7 @@ Georgian-first and bilingual (ქართული / English).
 
 ![The week view on desktop](docs/screenshots/desktop-en.png)
 
-> **Status:** in active development. The core loop (weeks, ticking, the XP ledger, levels, quests, brave attempts) and the first web app are done. Sign-in, deployment and the AI planner are next (see [Roadmap](#roadmap)).
+> **Status:** in active development. The core loop, the web app, editing your week and invite-only accounts are done. Deployment and the AI planner are next (see [Roadmap](#roadmap)).
 
 ## How it works
 
@@ -45,6 +45,7 @@ The interesting part is making XP **correct**: a reward must be paid exactly onc
 - **The database guards the rules too.** CHECK constraints enforce weekday 0–6, a week starts on a Monday, XP is always positive, and more. A data migration moved XP rates from categories to archetypes without losing data.
 - **Instant UI that stays honest.** The tick and "+80 XP" appear immediately (optimistic UI with TanStack Query); the server's answer then replaces the guess. Failures roll back with a message.
 - **Themeable design.** The "Aurora" look (dark glass, calm periwinkle and mint) is built entirely from CSS theme tokens, category colors included, so more themes are one token set each.
+- **Accounts done carefully.** Invite-only sign-up, scrypt password hashes, server-side sessions in an httpOnly cookie (page scripts can't read it), CSRF protection, rate-limited sign-in, and a wrong email and a wrong password that answer identically (no probing which emails exist). The session store passes the auth library's own contract tests, races included.
 - **Georgian-first i18n.** Every string goes through `ka`/`en` translation keys, with self-hosted Georgian fonts and our own month names (browsers don't reliably ship Georgian date data).
 
 ## Architecture
@@ -85,12 +86,15 @@ erDiagram
 
 | Endpoint | What it does |
 | --- | --- |
+| `POST /auth/register`, `POST /auth/sign-in`, `POST /auth/sign-out` | Invite-only sign-up, sign-in, sign-out (session cookie). Every other route needs a signed-in user. |
 | `GET /me` | Profile, total XP, level, title and progress to the next level |
 | `GET /weeks/:monday` | The week with its blocks, quests and attempts; created from the template the first time |
 | `POST` / `DELETE /blocks/:id/complete` | Tick / untick a block (pays or takes back its XP) |
 | `POST /weeks/:monday/quests` | Add a weekly quest (1–500 XP) |
 | `POST` / `DELETE /quests/:id/complete` | Complete / un-complete a quest |
 | `POST /attempts`, `DELETE /attempts/:id` | Log or remove a brave attempt (+15 XP) |
+| `POST /weeks/:monday/blocks`, `PATCH` / `DELETE /blocks/:id` | Add, edit, delete a block; a ticked block's XP is re-paid or removed with it |
+| `GET` / `PUT /template`, `POST /weeks/:monday/save-as-template` | Read or replace the normal week, or make a week the normal week |
 
 Every XP action returns `{ xpGained, totalXp, level, title, xpIntoLevel, xpForNextLevel, leveledUp }`.
 
@@ -120,7 +124,9 @@ cd api && npm run start:dev          # API on http://localhost:3100  (GET /healt
 cd web && npm run dev                # web app on http://localhost:5173
 ```
 
-Until sign-in is built (Milestone 2), every request acts as the seeded demo user.
+Open http://localhost:5173 and create an account with the invite code you set as `SIGNUP_INVITE_CODE` in `api/.env` (empty = sign-up closed). The web app calls the API at `/api` on its own address and Vite forwards it, so cookies and CSRF protection work like in production.
+
+Already used the app before sign-in existed? `npm run account:claim` (in `api/`) turns the seeded demo user into your account, keeping all its data; it asks for your password in the terminal.
 
 ### Useful commands
 
@@ -132,7 +138,8 @@ Until sign-in is built (Milestone 2), every request acts as the seeded demo user
 | api | `npm run db:seed` | Load categories, the default `builder` archetype and its XP rates, and the demo user (`demo@ngnl.local`); safe to rerun |
 | api | `npm run db:reset` | **Wipe** the local database, re-apply all migrations and seed |
 | api | `npm run prisma:studio` | Browse the database in the browser |
-| web | `npm run dev:lan` | Serve the web app to phones on the same Wi-Fi (set `ALLOW_LAN_ORIGINS=true` in `api/.env`; no login yet, so home networks only) |
+| web | `npm run dev:lan` | Serve the web app to phones on the same Wi-Fi (local http needs `SESSION_COOKIE_SECURE=false` in `api/.env`) |
+| api | `npm run account:claim` | One-time: give an existing user (default: the demo user) your email, name and password |
 | api / web | `npm run lint` | Lint with oxlint |
 | root | `docker compose down` | Stop the database (data is kept) |
 
@@ -144,6 +151,7 @@ no-game-no-life/
 │   ├── prisma/          schema, migrations (with hand-written CHECK constraints), seed
 │   ├── src/
 │   │   ├── xp/          XP and level maths, rewards, LedgerService (the only writer of XP)
+│   │   ├── auth/        sign-up, sign-in, sessions (PostgreSQL store)
 │   │   ├── weeks/       GET /weeks/:monday, copy-on-create
 │   │   ├── blocks/      tick / untick
 │   │   ├── quests/      weekly quests
@@ -161,7 +169,7 @@ no-game-no-life/
 ## Roadmap
 
 - [x] **M1: Core loop (API).** Weeks, blocks, ticking, the XP ledger, levels and titles, archetype-based XP rates.
-- [ ] **M2: Accounts, quests, attempts, template.** Quests and brave attempts are done; sign-up / sign-in and editing the routine template are next.
+- [x] **M2: Accounts, quests, attempts, template.** Invite-only accounts with session cookies, quests, brave attempts, editing blocks and the normal week.
 - [x] **M3: Web app v1.** Week view, instant ticking with "+XP", level bar and level-up, quests, attempts, ka / en.
 - [ ] **M4: Deploy.** Docker on a VPS, usable from a phone browser.
 - [ ] **M5: Archetype test and focus seasons.** Each user gets their own XP rates and title ladder.

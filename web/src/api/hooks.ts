@@ -12,7 +12,8 @@ export const keys = {
 };
 
 export const useMe = () => useQuery({ queryKey: keys.me, queryFn: api.me });
-export const useWeek = (monday: string) => useQuery({ queryKey: keys.week(monday), queryFn: () => api.week(monday) });
+export const useWeek = (monday: string, enabled = true) =>
+  useQuery({ queryKey: keys.week(monday), queryFn: () => api.week(monday), enabled });
 
 /** Takes the server's XP numbers as the truth for the header; celebrates a level up. */
 function applyXpResult(
@@ -146,8 +147,8 @@ export function useAddQuest(monday: string) {
 
 // ------------------------------------------------------------- editing
 
-export const useCategories = () =>
-  useQuery({ queryKey: keys.categories, queryFn: api.categories, staleTime: 60 * 60 * 1000 });
+export const useCategories = (enabled = true) =>
+  useQuery({ queryKey: keys.categories, queryFn: api.categories, staleTime: 60 * 60 * 1000, enabled });
 
 /**
  * Add, edit and delete blocks in a week. Not optimistic (an edit form waits

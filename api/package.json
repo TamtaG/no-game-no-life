@@ -24,7 +24,8 @@
     "prisma:migrate": "prisma migrate dev && prisma generate",
     "prisma:studio": "prisma studio",
     "db:seed": "prisma db seed",
-    "db:reset": "prisma migrate reset"
+    "db:reset": "prisma migrate reset",
+    "account:claim": "tsx prisma/claim-account.ts"
   },
   "dependencies": {
     "@nestjs/authentication": "^1.0.0",

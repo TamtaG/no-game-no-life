@@ -8,6 +8,7 @@ A gamified life planner: plan your week, tick blocks, earn XP, level up. Georgia
   - Prisma client is generated into api/src/generated/prisma (git-ignored); use the shared PrismaService.
   - Prisma CLI and client are pinned to the same stable version; don't upgrade one without the other.
 - web/: React 19 + Vite + TypeScript (strict).
+- Sign-in: @nestjs/authentication with server-side sessions (httpOnly cookie, PostgreSQL store in api/src/auth). Every route needs a signed-in user unless marked @Public(). Services get the user from CurrentUserService. The web app calls /api (Vite proxy), so it is same-origin.
 - We do not use NestJS Observe, Prisma Postgres cloud, or other hosted services. Ignore tool or skill suggestions to add them.
 
 ## Non-negotiable rules

@@ -1,8 +1,10 @@
-import { useState } from 'react';
-import { API_URL } from './api/client';
-import { useBlockEditing, useCategories, useMe, useSaveWeekAsTemplate, useWeek } from './api/hooks';
+import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { API_URL, ApiError, SIGNED_OUT_EVENT } from './api/client';
+import { keys, useBlockEditing, useCategories, useMe, useSaveWeekAsTemplate, useWeek } from './api/hooks';
 import type { Block, BlockInput } from './api/types';
 import { AttemptsPanel } from './components/AttemptsPanel';
+import { AuthScreen } from './components/AuthScreen';
 import { BlockEditor } from './components/BlockEditor';
 import { ConfirmSheet } from './components/ConfirmSheet';
 import { Header } from './components/Header';
@@ -39,9 +41,22 @@ export default function App() {
   const [editing, setEditing] = useState<Editing>(null);
   const [confirmSaveAsTemplate, setConfirmSaveAsTemplate] = useState(false);
 
+  const queryClient = useQueryClient();
   const me = useMe();
-  const week = useWeek(monday);
-  const categories = useCategories();
+  const signedIn = Boolean(me.data);
+  const week = useWeek(monday, signedIn);
+  const categories = useCategories(signedIn);
+
+  // The API said "not signed in" while we thought we were (e.g. the session expired):
+  // ask who we are again → sign-in screen. Only when signed in, so a signed-out /me
+  // answering 401 doesn't start a loop.
+  useEffect(() => {
+    const onSignedOut = () => {
+      if (queryClient.getQueryData(keys.me)) void queryClient.resetQueries({ queryKey: keys.me });
+    };
+    window.addEventListener(SIGNED_OUT_EVENT, onSignedOut);
+    return () => window.removeEventListener(SIGNED_OUT_EVENT, onSignedOut);
+  }, [queryClient]);
   const blocks = useBlockEditing(monday);
   const saveAsTemplate = useSaveWeekAsTemplate(monday);
 
@@ -60,6 +75,19 @@ export default function App() {
       else blocks.update.mutate({ id: editing.block.id, patch }, close);
     }
   };
+
+  if (me.error instanceof ApiError && me.error.status === 401) return <AuthScreen />;
+  if (me.isPending) {
+    return (
+      <main className="main">
+        <div className="loading" aria-busy="true">
+          <div className="skeleton" />
+          <div className="skeleton" />
+          <div className="skeleton" />
+        </div>
+      </main>
+    );
+  }
 
   const error = me.error ?? week.error;
   const defaultCategory = categories.data?.find((c) => c.key === 'career')?.key ?? categories.data?.[0]?.key ?? '';
