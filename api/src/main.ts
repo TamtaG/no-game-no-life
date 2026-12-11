@@ -10,6 +10,8 @@ async function bootstrap() {
     origin: (origin: string | undefined, done: (err: Error | null, allow?: boolean) => void) =>
       done(null, isAllowedOrigin(origin, cors)),
   });
+  // Refuse state-changing requests from other websites (the session cookie would ride along).
+  app.enableCsrfProtection();
   app.enableShutdownHooks();
   await app.listen(process.env.PORT ?? 3100);
 }

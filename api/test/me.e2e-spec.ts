@@ -1,27 +1,21 @@
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { AppModule } from '../src/app.module.js';
-import { CurrentUserService } from '../src/current-user/current-user.service.js';
+import { createTestApp, type TestApp } from './helpers/test-app.js';
 import type { MeResponse } from '../src/me/me.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
 describe('GET /me (e2e)', () => {
   let app: INestApplication<App>;
+  let testApp: TestApp;
   let prisma: PrismaService;
   let actingUserId = '';
   const createdUserIds: string[] = [];
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(CurrentUserService)
-      .useValue({ id: () => Promise.resolve(actingUserId) })
-      .compile();
-    app = moduleRef.createNestApplication();
-    await app.init();
+    testApp = await createTestApp();
+    app = testApp.app;
     prisma = app.get(PrismaService);
   });
 
@@ -36,12 +30,13 @@ describe('GET /me (e2e)', () => {
       data: { email: `me-test-${randomUUID()}@ngnl.local`, passwordHash: '!', name: 'Nino', locale: 'ka', totalXp },
     });
     createdUserIds.push(user.id);
+    await testApp.signIn(user.id);
     actingUserId = user.id;
   }
 
   it('returns the profile with level, title and progress derived from totalXp', async () => {
     await freshUser(1390);
-    const me = (await request(app.getHttpServer()).get('/me').expect(200)).body as MeResponse;
+    const me = (await testApp.as(actingUserId).get('/me').expect(200)).body as MeResponse;
 
     expect(me).toEqual({
       name: 'Nino',
@@ -58,7 +53,7 @@ describe('GET /me (e2e)', () => {
 
   it('never leaks the password hash or internal ids', async () => {
     await freshUser(0);
-    const res = await request(app.getHttpServer()).get('/me').expect(200);
+    const res = await testApp.as(actingUserId).get('/me').expect(200);
     expect(Object.keys(res.body as object)).not.toEqual(expect.arrayContaining(['passwordHash']));
     expect(JSON.stringify(res.body)).not.toContain(actingUserId);
   });

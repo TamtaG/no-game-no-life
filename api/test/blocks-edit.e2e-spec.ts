@@ -1,11 +1,8 @@
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { AppModule } from '../src/app.module.js';
-import { CurrentUserService } from '../src/current-user/current-user.service.js';
+import { createTestApp, type TestApp } from './helpers/test-app.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import type { BlockResponse, WeekResponse } from '../src/weeks/week.response.js';
 import type { XpResult } from '../src/xp/index.js';
@@ -18,13 +15,14 @@ import type { XpResult } from '../src/xp/index.js';
  */
 describe('block editing (e2e)', () => {
   let app: INestApplication<App>;
+  let testApp: TestApp;
   let prisma: PrismaService;
   let actingUserId = '';
   const createdUserIds: string[] = [];
   let archetypeId = '';
 
   const MONDAY = '2099-11-30';
-  const http = () => request(app.getHttpServer());
+  const http = () => testApp.as(actingUserId);
   const addBlock = (body: object, monday = MONDAY) => http().post(`/weeks/${monday}/blocks`).send(body);
   const editBlock = (id: string, body: object) => http().patch(`/blocks/${id}`).send(body);
   const deleteBlock = (id: string) => http().delete(`/blocks/${id}`);
@@ -37,6 +35,7 @@ describe('block editing (e2e)', () => {
       data: { email: `edit-test-${randomUUID()}@ngnl.local`, passwordHash: '!', name: 'Edit Test', archetypeId },
     });
     createdUserIds.push(user.id);
+    await testApp.signIn(user.id);
     actingUserId = user.id;
   }
 
@@ -54,12 +53,8 @@ describe('block editing (e2e)', () => {
   }
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(CurrentUserService)
-      .useValue({ id: () => Promise.resolve(actingUserId) })
-      .compile();
-    app = moduleRef.createNestApplication();
-    await app.init();
+    testApp = await createTestApp();
+    app = testApp.app;
     prisma = app.get(PrismaService);
 
     const category = (key: string, color: string) =>

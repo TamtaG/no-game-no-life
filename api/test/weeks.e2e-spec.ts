@@ -1,11 +1,8 @@
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { AppModule } from '../src/app.module.js';
-import { CurrentUserService } from '../src/current-user/current-user.service.js';
+import { createTestApp, type TestApp } from './helpers/test-app.js';
 import { Prisma } from '../src/generated/prisma/client.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import type { WeekResponse } from '../src/weeks/week.response.js';
@@ -17,6 +14,7 @@ import type { WeekResponse } from '../src/weeks/week.response.js';
  */
 describe('GET /weeks/:monday (e2e)', () => {
   let app: INestApplication<App>;
+  let testApp: TestApp;
   let prisma: PrismaService;
 
   /** Who "is logged in" for the next request. Auth arrives in M2. */
@@ -35,6 +33,7 @@ describe('GET /weeks/:monday (e2e)', () => {
       data: { email: `weeks-test-${randomUUID()}@ngnl.local`, passwordHash: '!', name: 'Weeks Test', archetypeId },
     });
     createdUserIds.push(user.id);
+    await testApp.signIn(user.id);
     if (withTemplate) {
       await prisma.routineTemplate.create({
         data: {
@@ -54,15 +53,11 @@ describe('GET /weeks/:monday (e2e)', () => {
     return user.id;
   }
 
-  const getWeek = (monday: string) => request(app.getHttpServer()).get(`/weeks/${monday}`);
+  const getWeek = (monday: string) => testApp.as(actingUserId).get(`/weeks/${monday}`);
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(CurrentUserService)
-      .useValue({ id: () => Promise.resolve(actingUserId) })
-      .compile();
-    app = moduleRef.createNestApplication();
-    await app.init();
+    testApp = await createTestApp();
+    app = testApp.app;
     prisma = app.get(PrismaService);
 
     const category = (key: string, color: string) =>

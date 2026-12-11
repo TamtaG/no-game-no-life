@@ -1,11 +1,8 @@
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { AppModule } from '../src/app.module.js';
-import { CurrentUserService } from '../src/current-user/current-user.service.js';
+import { createTestApp, type TestApp } from './helpers/test-app.js';
 import { Prisma } from '../src/generated/prisma/client.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import type { XpResult } from '../src/xp/index.js';
@@ -17,6 +14,7 @@ import type { XpResult } from '../src/xp/index.js';
  */
 describe('POST / DELETE /blocks/:id/complete (e2e)', () => {
   let app: INestApplication<App>;
+  let testApp: TestApp;
   let prisma: PrismaService;
 
   let actingUserId = '';
@@ -25,8 +23,8 @@ describe('POST / DELETE /blocks/:id/complete (e2e)', () => {
   let careerId = '';
   let sportId = '';
 
-  const tick = (id: string) => request(app.getHttpServer()).post(`/blocks/${id}/complete`);
-  const untick = (id: string) => request(app.getHttpServer()).delete(`/blocks/${id}/complete`);
+  const tick = (id: string) => testApp.as(actingUserId).post(`/blocks/${id}/complete`);
+  const untick = (id: string) => testApp.as(actingUserId).delete(`/blocks/${id}/complete`);
 
   /** A fresh user (who becomes the acting user) with one week; returns block ids by name. */
   async function freshUserWithBlocks(): Promise<{ career2h: string; sport1h: string; career8h: string }> {
@@ -34,6 +32,7 @@ describe('POST / DELETE /blocks/:id/complete (e2e)', () => {
       data: { email: `blocks-test-${randomUUID()}@ngnl.local`, passwordHash: '!', name: 'Blocks Test', archetypeId },
     });
     createdUserIds.push(user.id);
+    await testApp.signIn(user.id);
     actingUserId = user.id;
 
     const week = await prisma.week.create({ data: { userId: user.id, startDate: new Date('2099-11-30') } });
@@ -59,12 +58,8 @@ describe('POST / DELETE /blocks/:id/complete (e2e)', () => {
   }
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(CurrentUserService)
-      .useValue({ id: () => Promise.resolve(actingUserId) })
-      .compile();
-    app = moduleRef.createNestApplication();
-    await app.init();
+    testApp = await createTestApp();
+    app = testApp.app;
     prisma = app.get(PrismaService);
 
     const category = (key: string, color: string) =>

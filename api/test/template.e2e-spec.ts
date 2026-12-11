@@ -1,11 +1,8 @@
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { AppModule } from '../src/app.module.js';
-import { CurrentUserService } from '../src/current-user/current-user.service.js';
+import { createTestApp, type TestApp } from './helpers/test-app.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import type { TemplateResponse } from '../src/template/template.service.js';
 import type { WeekResponse } from '../src/weeks/week.response.js';
@@ -13,12 +10,13 @@ import type { WeekResponse } from '../src/weeks/week.response.js';
 /** The normal week (routine template): read, replace, save from a week. */
 describe('normal week / template (e2e)', () => {
   let app: INestApplication<App>;
+  let testApp: TestApp;
   let prisma: PrismaService;
   let actingUserId = '';
   const createdUserIds: string[] = [];
   let archetypeId = '';
 
-  const http = () => request(app.getHttpServer());
+  const http = () => testApp.as(actingUserId);
   const getTemplate = async () => (await http().get('/template').expect(200)).body as TemplateResponse;
   const putTemplate = (blocks: object[]) => http().put('/template').send({ blocks });
 
@@ -31,16 +29,13 @@ describe('normal week / template (e2e)', () => {
       data: { email: `tpl-test-${randomUUID()}@ngnl.local`, passwordHash: '!', name: 'Template Test', archetypeId },
     });
     createdUserIds.push(user.id);
+    await testApp.signIn(user.id);
     actingUserId = user.id;
   }
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(CurrentUserService)
-      .useValue({ id: () => Promise.resolve(actingUserId) })
-      .compile();
-    app = moduleRef.createNestApplication();
-    await app.init();
+    testApp = await createTestApp();
+    app = testApp.app;
     prisma = app.get(PrismaService);
 
     const category = (key: string, color: string) =>
@@ -61,6 +56,7 @@ describe('normal week / template (e2e)', () => {
   });
 
   it('lists the categories for the edit form', async () => {
+    await freshUser();
     const res = await http().get('/categories').expect(200);
     expect((res.body as { key: string }[]).map((c) => c.key)).toEqual(expect.arrayContaining(['career', 'sport']));
   });

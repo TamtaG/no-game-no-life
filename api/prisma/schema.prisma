@@ -217,3 +217,24 @@ model XpEvent {
   @@index([userId, createdAt])
   @@map("xp_events")
 }
+
+/// Signed-in browser sessions (stored for @nestjs/authentication's SessionService).
+/// `id` is the SHA-256 of the cookie token; the token itself is never stored.
+/// `userId` has no foreign key on purpose: the package's store contract test
+/// uses made-up user ids. A session whose user no longer exists is rejected
+/// when it's used (SessionAuth.validate returns null).
+model Session {
+  id           String   @id
+  userId       String
+  createdAt    DateTime
+  expiresAt    DateTime
+  lastActiveAt DateTime
+  /// "pending" | "verified" when a second factor is involved (not used yet).
+  mfa          String?
+  /// Device info for a future "where you're signed in" page.
+  metadata     Json?
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}

@@ -1,12 +1,9 @@
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { AppModule } from '../src/app.module.js';
+import { createTestApp, type TestApp } from './helpers/test-app.js';
 import type { AttemptResponse } from '../src/attempts/attempts.service.js';
-import { CurrentUserService } from '../src/current-user/current-user.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { mondayOf, toIsoDate } from '../src/weeks/monday.js';
 import type { QuestResponse, WeekResponse } from '../src/weeks/week.response.js';
@@ -19,12 +16,13 @@ import type { XpResult } from '../src/xp/index.js';
  */
 describe('quests and brave attempts (e2e)', () => {
   let app: INestApplication<App>;
+  let testApp: TestApp;
   let prisma: PrismaService;
   let actingUserId = '';
   const createdUserIds: string[] = [];
 
   const MONDAY = '2099-11-30';
-  const http = () => request(app.getHttpServer());
+  const http = () => testApp.as(actingUserId);
   const createQuest = (body: object, monday = MONDAY) => http().post(`/weeks/${monday}/quests`).send(body);
   const completeQuest = (id: string) => http().post(`/quests/${id}/complete`);
   const uncompleteQuest = (id: string) => http().delete(`/quests/${id}/complete`);
@@ -36,6 +34,7 @@ describe('quests and brave attempts (e2e)', () => {
       data: { email: `qa-test-${randomUUID()}@ngnl.local`, passwordHash: '!', name: 'Quest Test' },
     });
     createdUserIds.push(user.id);
+    await testApp.signIn(user.id);
     actingUserId = user.id;
     return user.id;
   }
@@ -50,12 +49,8 @@ describe('quests and brave attempts (e2e)', () => {
   }
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(CurrentUserService)
-      .useValue({ id: () => Promise.resolve(actingUserId) })
-      .compile();
-    app = moduleRef.createNestApplication();
-    await app.init();
+    testApp = await createTestApp();
+    app = testApp.app;
     prisma = app.get(PrismaService);
   });
 

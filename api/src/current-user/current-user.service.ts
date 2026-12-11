@@ -1,28 +1,16 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service.js';
+import { Injectable } from '@nestjs/common';
+import { AuthenticationContext } from '@nestjs/authentication';
 
 /**
- * TEMPORARY (until auth in M2): "the logged-in user" is always the seeded
- * demo user. Every endpoint asks this service for the user id, so when real
- * sign-in arrives only this file changes; the endpoints stay the same.
- *
- * Never deploy this: anyone could act as the demo user.
+ * The signed-in user's id, for services. Every endpoint asks this service,
+ * so they stay the same whatever the sign-in method. Without a signed-in
+ * user it throws a 401 (the global guard normally stops such requests first).
  */
 @Injectable()
 export class CurrentUserService {
-  private cachedId: string | undefined;
-
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly context: AuthenticationContext) {}
 
   async id(): Promise<string> {
-    if (this.cachedId) return this.cachedId;
-
-    const email = process.env.DEMO_USER_EMAIL ?? 'demo@ngnl.local';
-    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
-    if (!user) {
-      throw new ServiceUnavailableException(`Demo user ${email} not found. Run \`npm run db:seed\` in api/.`);
-    }
-    this.cachedId = user.id;
-    return user.id;
+    return this.context.requireUser().id;
   }
 }
