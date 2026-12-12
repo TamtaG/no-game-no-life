@@ -8,6 +8,10 @@ import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
 import '@fontsource/noto-sans-georgian/400.css';
 import '@fontsource/noto-sans-georgian/600.css';
+import '@fontsource/caveat/500.css'; // welcome intro (English)
+import '@fontsource/caveat/600.css';
+import '@fontsource/noto-serif-georgian/500.css'; // welcome intro (Georgian)
+import '@fontsource/noto-serif-georgian/600.css';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
