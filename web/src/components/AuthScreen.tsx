@@ -17,7 +17,7 @@ function messageFor(error: unknown): TranslationKey | string {
 }
 
 /** Sign in, or create an account with an invite code. Shown whenever nobody is signed in. */
-export function AuthScreen() {
+export function AuthScreen({ onSignedIn }: { onSignedIn: () => void }) {
   const { t, locale, setLocale } = useI18n();
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<'signIn' | 'register'>('signIn');
@@ -41,6 +41,7 @@ export function AuthScreen() {
       // Nothing from a previous user survives; "who am I" is updated in place (not removed),
       // so the screen watching it switches to the app at once.
       queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== keys.me[0] });
+      onSignedIn();
       queryClient.setQueryData(keys.me, me);
     } catch (err) {
       const message = messageFor(err);

@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { API_URL, ApiError, SIGNED_OUT_EVENT } from './api/client';
 import { keys, useBlockEditing, useCategories, useMe, useSaveWeekAsTemplate, useWeek } from './api/hooks';
 import type { Block, BlockInput } from './api/types';
 import { AttemptsPanel } from './components/AttemptsPanel';
 import { AuthScreen } from './components/AuthScreen';
+import { WelcomeIntro } from './components/WelcomeIntro';
 import { BlockEditor } from './components/BlockEditor';
 import { ConfirmSheet } from './components/ConfirmSheet';
 import { Header } from './components/Header';
@@ -40,6 +41,8 @@ export default function App() {
   const [selectedDay, setSelectedDay] = useState(todayWeekday);
   const [editing, setEditing] = useState<Editing>(null);
   const [confirmSaveAsTemplate, setConfirmSaveAsTemplate] = useState(false);
+  const [welcome, setWelcome] = useState(false);
+  const endWelcome = useCallback(() => setWelcome(false), []);
 
   const queryClient = useQueryClient();
   const me = useMe();
@@ -76,7 +79,7 @@ export default function App() {
     }
   };
 
-  if (me.error instanceof ApiError && me.error.status === 401) return <AuthScreen />;
+  if (me.error instanceof ApiError && me.error.status === 401) return <AuthScreen onSignedIn={() => setWelcome(true)} />;
   if (me.isPending) {
     return (
       <main className="main">
@@ -95,6 +98,7 @@ export default function App() {
 
   return (
     <>
+      {welcome && <WelcomeIntro onDone={endWelcome} />}
       <Header me={me.data} />
       <main className="main">
         {view === 'template' ? (
